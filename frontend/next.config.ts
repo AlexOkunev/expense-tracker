@@ -1,0 +1,13 @@
+import type { NextConfig } from "next";
+
+const apiUrl = process.env.API_URL ?? "http://localhost:8080";
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  async rewrites() {
+    // браузер ходит на /api/*, Next проксирует на бекенд — без CORS
+    return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
+  },
+};
+
+export default nextConfig;

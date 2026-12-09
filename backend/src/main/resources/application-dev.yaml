@@ -1,0 +1,14 @@
+logging:
+  level:
+    com.expensetracker: DEBUG
+    org.springframework.data.mongodb.core.MongoTemplate: DEBUG
+
+app:
+  jwt:
+    # dev-секрет по умолчанию, чтобы локальный запуск работал без JWT_SECRET; в prod не используется
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+
+management:
+  endpoint:
+    health:
+      show-details: always

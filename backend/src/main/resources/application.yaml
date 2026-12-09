@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: expense-tracker
+  mongodb:
+    # переопределяется переменной SPRING_MONGODB_URI (см. compose.yaml)
+    uri: mongodb://localhost:27017/expense_tracker
+  data:
+    mongodb:
+      auto-index-creation: true
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  jwt:
+    # переопределяется переменной JWT_SECRET (≥ 32 символов); пустой секрет — приложение не стартует
+    secret: ${JWT_SECRET:}
+    ttl: 24h
+    issuer: expense-tracker
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

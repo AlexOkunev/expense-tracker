@@ -1,0 +1,32 @@
+#!/bin/sh
+# Minimal Maven Wrapper (only-script): downloads the Maven distribution from
+# .mvn/wrapper/maven-wrapper.properties into ~/.m2/wrapper and runs it.
+set -eu
+
+BASEDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PROPS="$BASEDIR/.mvn/wrapper/maven-wrapper.properties"
+[ -f "$PROPS" ] || { echo "Missing $PROPS" >&2; exit 1; }
+
+DIST_URL=$(sed -n 's/^distributionUrl=//p' "$PROPS" | tr -d '\r')
+DIST_ZIP=$(basename "$DIST_URL")
+DIST_NAME=${DIST_ZIP%-bin.zip}
+WRAPPER_HOME="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/$DIST_NAME"
+MAVEN_HOME="$WRAPPER_HOME/$DIST_NAME"
+
+if [ ! -x "$MAVEN_HOME/bin/mvn" ]; then
+  echo "Downloading $DIST_URL" >&2
+  mkdir -p "$WRAPPER_HOME"
+  TMP_ZIP="$WRAPPER_HOME/$DIST_ZIP.part"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL -o "$TMP_ZIP" "$DIST_URL"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -O "$TMP_ZIP" "$DIST_URL"
+  else
+    echo "curl or wget is required" >&2; exit 1
+  fi
+  unzip -q -o "$TMP_ZIP" -d "$WRAPPER_HOME"
+  rm -f "$TMP_ZIP"
+fi
+
+export MAVEN_PROJECTBASEDIR="$BASEDIR"
+exec "$MAVEN_HOME/bin/mvn" "$@"

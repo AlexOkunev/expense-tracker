@@ -1,0 +1,56 @@
+# Dev-override: hot reload + mongo-express.
+# docker compose -f compose.yaml -f compose.dev.yaml up --build --watch
+
+services:
+  backend:
+    build:
+      target: dev
+    restart: "no"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+    volumes:
+      - maven-cache:/root/.m2
+    healthcheck:
+      start_period: 300s
+    develop:
+      watch:
+        # исходники синкаются в контейнер, spring-boot:run перезапускается и перекомпилирует
+        - action: sync+restart
+          path: ./backend/src
+          target: /app/src
+        - action: rebuild
+          path: ./backend/pom.xml
+
+  frontend:
+    build:
+      target: dev
+    restart: "no"
+    environment:
+      NODE_ENV: development
+      WATCHPACK_POLLING: "true"
+    develop:
+      watch:
+        # Next.js dev-сервер сам подхватывает изменения (HMR)
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/public
+          target: /app/public
+        - action: rebuild
+          path: ./frontend/package.json
+
+  mongo-express:
+    image: mongo-express:1
+    restart: "no"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH: "false"
+    ports:
+      - "${MONGO_EXPRESS_PORT:-8081}:8081"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  maven-cache:
