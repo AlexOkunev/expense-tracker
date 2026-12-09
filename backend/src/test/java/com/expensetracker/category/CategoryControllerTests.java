@@ -42,6 +42,7 @@ class CategoryControllerTests extends AbstractIntegrationTest {
         // remove, а не drop — чтобы не потерять уникальные индексы
         mongo.remove(new Query(), "users");
         mongo.remove(new Query(), "categories");
+        mongo.remove(new Query(), "transactions");
         aliceToken = registerAndGetToken("alice@example.com");
         bobToken = registerAndGetToken("bob@example.com");
     }

@@ -40,6 +40,7 @@ class CategoryQueryBusTests extends AbstractIntegrationTest {
     void setUp() {
         mongo.remove(new Query(), "users");
         mongo.remove(new Query(), "categories");
+        mongo.remove(new Query(), "transactions");
         aliceId = commandBus.send(new RegisterUserCommand("Alice", "alice@example.com", "hash")).id();
         bobId = commandBus.send(new RegisterUserCommand("Bob", "bob@example.com", "hash")).id();
     }

@@ -1,9 +1,12 @@
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionToken } from "@/entities/session";
 import { getCurrentUser } from "@/entities/user";
 import { LogoutButton } from "@/features/auth/logout";
 import { routes } from "@/shared/config";
 import { BrandMark } from "@/shared/ui/brand-mark";
+import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { WarmBackdrop } from "@/shared/ui/warm-backdrop";
 
@@ -26,7 +29,13 @@ export async function HomePage() {
           <p className="rounded-full bg-secondary px-4 py-1 text-sm font-medium text-secondary-foreground">
             {user.email}
           </p>
-          <p className="text-muted-foreground">Устраивайтесь поудобнее — скоро здесь будут ваши расходы.</p>
+          <p className="text-muted-foreground">Доходы и расходы — на странице транзакций.</p>
+          <Button asChild className="font-bold shadow-md shadow-brand-red/25">
+            <Link href={routes.transactions}>
+              Транзакции
+              <ArrowRight />
+            </Link>
+          </Button>
           <LogoutButton />
         </CardContent>
       </Card>

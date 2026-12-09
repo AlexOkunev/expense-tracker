@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/api/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Транзакция по id */
+        get: operations["get"];
+        /**
+         * Изменить транзакцию
+         * @description Полностью заменяет все поля
+         */
+        put: operations["update"];
+        post?: never;
+        /** Удалить транзакцию */
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories/{id}": {
         parameters: {
             query?: never;
@@ -12,15 +34,36 @@ export interface paths {
             cookie?: never;
         };
         /** Категория по id */
-        get: operations["get"];
+        get: operations["get_1"];
         /**
          * Изменить категорию
          * @description Полностью заменяет имя, цвет и иконку
          */
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         /** Удалить категорию */
-        delete: operations["delete"];
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Транзакции текущего пользователя
+         * @description От новых к старым по дате операции. Фильтры необязательны и комбинируются через И
+         */
+        get: operations["find"];
+        put?: never;
+        /** Создать транзакцию */
+        post: operations["create"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -40,7 +83,7 @@ export interface paths {
         get: operations["findAll"];
         put?: never;
         /** Создать категорию */
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -105,6 +148,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TransactionRequest: {
+            /**
+             * @example EXPENSE
+             * @enum {string}
+             */
+            type: "EXPENSE" | "INCOME";
+            /**
+             * @description Сумма больше нуля; направление задаёт type
+             * @example 1499.9
+             */
+            amount: number;
+            /** @example 6650f1c2a3b4c5d6e7f80912 */
+            categoryId: string;
+            /**
+             * Format: date
+             * @description Дата операции
+             * @example 2026-12-08
+             */
+            date: string;
+            /** @example Продукты на неделю */
+            description?: string;
+        };
+        TransactionView: {
+            id?: string;
+            /** @enum {string} */
+            type?: "EXPENSE" | "INCOME";
+            amount?: number;
+            categoryId?: string;
+            /** Format: date */
+            date?: string;
+            description?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         CategoryRequest: {
             /** @example Продукты */
             name: string;
@@ -150,6 +227,17 @@ export interface components {
             email: string;
             password: string;
         };
+        TransactionPage: {
+            items?: components["schemas"]["TransactionView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -176,12 +264,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CategoryView"];
+                    "*/*": components["schemas"]["TransactionView"];
                 };
             };
         };
     };
     update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransactionView"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryView"];
+                };
+            };
+        };
+    };
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -207,7 +363,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -224,6 +380,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    find: {
+        parameters: {
+            query?: {
+                /** @description Начало периода включительно */
+                from?: string;
+                /** @description Конец периода включительно */
+                to?: string;
+                categoryId?: string;
+                type?: "EXPENSE" | "INCOME";
+                /** @description Номер страницы с нуля */
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransactionPage"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransactionView"];
+                };
             };
         };
     };
@@ -247,7 +457,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;

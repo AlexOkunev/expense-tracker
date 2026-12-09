@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Expense tracker monorepo (early stage: auth + categories on the backend, login/register on the frontend). Project docs and code comments are in Russian.
+Expense tracker monorepo (early stage: auth, categories and transactions on the backend; login/register and the transactions screen on the frontend). Project docs and code comments are in Russian.
 
 - `frontend/` — Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, npm, Node ≥ 22
 - `backend/` — Spring Boot 4.2, Java 21, Maven (wrapper `./mvnw`), Spring Data MongoDB, springdoc-openapi
@@ -57,14 +57,14 @@ URLs: frontend :3000, backend health `/actuator/health`, Swagger UI `/swagger-ui
 **Frontend architecture: Feature-Sliced Design.** `frontend/src` follows FSD (https://feature-sliced.design). Layers, top to bottom — a module may import only from layers **below** it:
 - `app/` — Next.js App Router (routing, layouts, `globals.css`) and the FSD *app* layer. Route files are thin: `export { LoginPage as default } from "@/views/login"` + `metadata`. Route groups like `(auth)` hold shared layouts.
 - `views/` — FSD *pages* layer (renamed so it doesn't clash with Next's Pages Router `pages/`). One slice per screen: `views/<page>/ui/<page>-page.tsx`.
-- `widgets/` — large composite UI blocks reused across pages (create when needed).
-- `features/` — user actions with business value: `features/auth/login`, `features/auth/register`, `features/auth/logout` (`auth/` is just a group folder — no shared code in it).
-- `entities/` — business entities: `entities/session`, `entities/user` (types from the OpenAPI schema, server-side fetchers).
+- `widgets/` — large composite UI blocks: `widgets/transaction-list` (filters as a plain GET form — state lives in the URL, table, pagination).
+- `features/` — user actions with business value: `features/auth/{login,register,logout}`, `features/transaction/{upsert,delete}` (`auth/`, `transaction/` are just group folders — no shared code in them). Non-redirecting server actions return `{}` on success and call `revalidatePath`.
+- `entities/` — business entities: `entities/session`, `entities/user`, `entities/category`, `entities/transaction` (types from the OpenAPI schema, server-side fetchers). springdoc marks all response fields optional, so entity types wrap views in `Required<...>`. When a slice's public API must also be usable from client components, its `server-only` fetchers go in a separate `server.ts` entry (`@/entities/transaction/server`).
 - `shared/` — no business logic: `shared/api` (client, generated schema, ProblemDetail), `shared/ui` (shadcn components), `shared/lib` (`cn`, form helpers, `safeRedirectPath`), `shared/config` (`routes`, `publicRoutes`).
 
 Rules: slices inside one layer don't import each other (compose them in a higher layer, e.g. `views/home` gets the token from `entities/session` and passes it to `entities/user`). Every slice exposes a public API via `index.ts`; import slices only through it (`@/features/auth/login`, not `.../ui/login-form`). `shared` has no `index.ts` per layer: import by segment (`@/shared/api`, `@/shared/config`) and shadcn components by file (`@/shared/ui/button`). Segments inside a slice: `ui/` (components), `model/` (schemas, types, state), `api/` (server actions, requests), `lib/`, `config/`. Files that touch cookies or the server-side token start with `import "server-only"`; server actions start with `"use server"`.
 
-**Modules talk via CQRS.** A feature module never calls another module's service/repository directly. It sends a `Command<R>` through `CommandBus.send(...)` or a `Query<R>` through `QueryBus.ask(...)` (`com.expensetracker.common.cqrs`). Each module exposes its contract in `<feature>.api` (commands, queries, view records, exceptions); everything else in the module is package-private. Handlers are Spring beans implementing `CommandHandler<C, R>` / `QueryHandler<Q, R>` and are auto-registered by message type (duplicates fail at startup). Example: `auth` hashes the password and sends `user.api.RegisterUserCommand`; it reads credentials via `FindUserCredentialsByEmailQuery`. Second example: `category` — `CategoryController` depends only on the buses, handlers are thin adapters over package-private `CategoryService`, and every `category.api` message carries `userId` so ownership is enforced inside the module (foreign category → `CategoryNotFoundException`, i.e. 404). Handlers/services may themselves call the buses (`CategoryService.create` asks `GetUserByIdQuery`): buses collect handlers via `ObjectProvider` and build the registry in `afterSingletonsInstantiated()`, so this does not create a bean cycle.
+**Modules talk via CQRS.** A feature module never calls another module's service/repository directly. It sends a `Command<R>` through `CommandBus.send(...)` or a `Query<R>` through `QueryBus.ask(...)` (`com.expensetracker.common.cqrs`). Each module exposes its contract in `<feature>.api` (commands, queries, view records, exceptions); everything else in the module is package-private. Handlers are Spring beans implementing `CommandHandler<C, R>` / `QueryHandler<Q, R>` and are auto-registered by message type (duplicates fail at startup). Example: `auth` hashes the password and sends `user.api.RegisterUserCommand`; it reads credentials via `FindUserCredentialsByEmailQuery`. Second example: `category` — `CategoryController` depends only on the buses, handlers are thin adapters over package-private `CategoryService`, and every `category.api` message carries `userId` so ownership is enforced inside the module (foreign category → `CategoryNotFoundException`, i.e. 404). Third example: `transaction` (income/expense, `BigDecimal` amount stored as Decimal128, `LocalDate` date) checks the category via `category.api.GetCategoryQuery`, and `CategoryService.delete` asks `transaction.api.ExistsTransactionsByCategoryQuery` → `CategoryInUseException` (409) — modules may depend on each other's `api` in both directions. Paged lists return a module record (`TransactionPage`), not Spring `Page`; dynamic filters use `MongoTemplate` + `Criteria`. Handlers/services may themselves call the buses (`CategoryService.create` asks `GetUserByIdQuery`): buses collect handlers via `ObjectProvider` and build the registry in `afterSingletonsInstantiated()`, so this does not create a bean cycle.
 
 **Validation.** Request DTOs use Bean Validation annotations + `@Valid @RequestBody`; constraints on `@PathVariable` (e.g. ObjectId `@Pattern` in `CategoryController`) use Spring MVC's built-in method validation — don't add `@Validated` on controllers. Both paths return 400 `ProblemDetail` with an `errors: {field: message}` map from `GlobalExceptionHandler`.
 
@@ -74,5 +74,21 @@ Rules: slices inside one layer don't import each other (compose them in a higher
 
 - Backend packages are organized by feature: `com.expensetracker.<feature>` with controller/service/repository/model side by side. Cross-cutting config goes in `com.expensetracker.config`.
 - Backend integration tests extend `AbstractIntegrationTest` (singleton `MongoDBContainer("mongo:8")` with `@ServiceConnection`, test JWT secret). Test class names must end in `Tests`/`Test` for Surefire to pick them up.
-- Add shadcn components via `npx shadcn@latest add <component>` (`components.json` aliases point to `frontend/src/shared/ui`); `cn()` is in `frontend/src/shared/lib/utils.ts`. Check the generated import of `cn` — the CLI once emitted `from "cn"` and installed an unrelated npm package `cn`; it must be `@/shared/lib/utils`.
+- Add shadcn components via `npx shadcn@latest add <component>` (`components.json` aliases point to `frontend/src/shared/ui`); `cn()` is in `frontend/src/shared/lib/utils.ts`. Check the generated import of `cn` — the CLI once emitted `from "cn"` and installed an unrelated npm package `cn`; it must be `@/shared/lib/utils` (it happened again with `select dialog table badge` — always check, and `npm uninstall cn` if `package.json` gained it).
 - Frontend UI text and comments are in Russian; new screens follow FSD (see Architecture) — route file in `app/`, screen in `views/`, actions in `features/`, domain models in `entities/`.
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org), message in **English** (code comments and UI stay Russian):
+
+```
+<type>(<scope>): <summary>
+
+<body: what and why, wrapped at 72>
+```
+
+- `type`: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`, `perf`, `style`. Breaking API change → `!` after the scope (`feat(category)!: ...`) and a `BREAKING CHANGE:` footer.
+- `scope`: the feature module (`auth`, `user`, `category`, `transaction`, `cqrs`) or area (`frontend`, `backend`, `docker`, `deps`); omit it for repo-wide changes.
+- `summary`: imperative, lower case, no trailing period, ≤ 72 chars (`feat(transaction): add income and expense tracking`).
+- One logical change per commit, and each commit builds and passes tests. A feature that spans backend and frontend is one commit: backend endpoints, regenerated `schema.d.ts` and the frontend that uses it go together.
+- Never commit `.env`, `.claude/settings.local.json`, build output (`target/`, `.next/`) or `node_modules/`.

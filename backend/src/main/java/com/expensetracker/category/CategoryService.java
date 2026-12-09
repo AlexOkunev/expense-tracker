@@ -1,8 +1,10 @@
 package com.expensetracker.category;
 
 import com.expensetracker.category.api.CategoryAlreadyExistsException;
+import com.expensetracker.category.api.CategoryInUseException;
 import com.expensetracker.category.api.CategoryNotFoundException;
 import com.expensetracker.common.cqrs.QueryBus;
+import com.expensetracker.transaction.api.ExistsTransactionsByCategoryQuery;
 import com.expensetracker.user.api.GetUserByIdQuery;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -60,7 +62,12 @@ class CategoryService {
     }
 
     void delete(String userId, String categoryId) {
-        repository.delete(getOwned(userId, categoryId));
+        Category category = getOwned(userId, categoryId);
+        // межмодульная проверка: транзакции не должны ссылаться на удалённую категорию
+        if (queryBus.ask(new ExistsTransactionsByCategoryQuery(userId, categoryId))) {
+            throw new CategoryInUseException(category.getName());
+        }
+        repository.delete(category);
     }
 
     private Category save(Category category, String name) {

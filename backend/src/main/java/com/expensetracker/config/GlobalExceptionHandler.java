@@ -1,7 +1,10 @@
 package com.expensetracker.config;
 
 import com.expensetracker.category.api.CategoryAlreadyExistsException;
+import com.expensetracker.category.api.CategoryInUseException;
 import com.expensetracker.category.api.CategoryNotFoundException;
+import com.expensetracker.transaction.api.InvalidDateRangeException;
+import com.expensetracker.transaction.api.TransactionNotFoundException;
 import com.expensetracker.user.api.EmailAlreadyUsedException;
 import com.expensetracker.user.api.UserNotFoundException;
 import org.springframework.http.HttpHeaders;
@@ -46,6 +49,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(CategoryAlreadyExistsException.class)
     ProblemDetail handleCategoryAlreadyExists(CategoryAlreadyExistsException e) {
         return problem(HttpStatus.CONFLICT, "Категория уже существует", e.getMessage());
+    }
+
+    @ExceptionHandler(CategoryInUseException.class)
+    ProblemDetail handleCategoryInUse(CategoryInUseException e) {
+        return problem(HttpStatus.CONFLICT, "Категория используется", e.getMessage());
+    }
+
+    @ExceptionHandler(TransactionNotFoundException.class)
+    ProblemDetail handleTransactionNotFound(TransactionNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, "Транзакция не найдена", e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidDateRangeException.class)
+    ProblemDetail handleInvalidDateRange(InvalidDateRangeException e) {
+        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Ошибка валидации", e.getMessage());
+        body.setProperty("errors", Map.of("from", "должна быть не позже даты окончания"));
+        return body;
     }
 
     @ExceptionHandler(AuthenticationException.class)

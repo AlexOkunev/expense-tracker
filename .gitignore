@@ -21,3 +21,6 @@ frontend/out/
 frontend/next-env.d.ts
 frontend/*.tsbuildinfo
 npm-debug.log*
+
+# claude code (personal settings)
+.claude/settings.local.json

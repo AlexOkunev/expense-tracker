@@ -4,6 +4,7 @@ export const routes = {
   register: "/register",
   terms: "/terms",
   privacy: "/privacy",
+  transactions: "/transactions",
 } as const;
 
 /** Страницы, доступные без сессии. */
