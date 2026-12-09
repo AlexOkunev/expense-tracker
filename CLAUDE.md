@@ -77,6 +77,14 @@ Rules: slices inside one layer don't import each other (compose them in a higher
 - Add shadcn components via `npx shadcn@latest add <component>` (`components.json` aliases point to `frontend/src/shared/ui`); `cn()` is in `frontend/src/shared/lib/utils.ts`. Check the generated import of `cn` — the CLI once emitted `from "cn"` and installed an unrelated npm package `cn`; it must be `@/shared/lib/utils` (it happened again with `select dialog table badge` — always check, and `npm uninstall cn` if `package.json` gained it).
 - Frontend UI text and comments are in Russian; new screens follow FSD (see Architecture) — route file in `app/`, screen in `views/`, actions in `features/`, domain models in `entities/`.
 
+## Branches (GitHub flow)
+
+- `main` is always releasable: it builds and its tests pass. Never commit or push directly to `main` — every change goes through a branch and a pull request.
+- Start each feature/fix in its own short-lived branch cut from an up-to-date `main` (`git switch main && git pull && git switch -c <branch>`).
+- Branch name: `<type>/<scope>-<short-description>` in English kebab-case, where `type` and `scope` are the same as in commit messages (see Commits): `feat/frontend-home-screen`, `fix/transaction-date-filter`, `docs/readme-setup`. Omit `-<scope>` for repo-wide changes.
+- One branch = one feature = one PR. Push the branch early and open a PR (draft while in progress) into `main`; keep it in sync by rebasing on `main` or merging `main` into it.
+- Merge to `main` only via PR after CI is green and review is done; delete the branch after merge.
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org), message in **English** (code comments and UI stay Russian):
