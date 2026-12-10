@@ -1,20 +1,24 @@
 import Link from "next/link";
+import type { Category } from "@/entities/category";
 import { type User, UserAvatar } from "@/entities/user";
 import { LogoutButton } from "@/features/auth/logout";
 import { routes } from "@/shared/config";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { AppNav } from "./app-nav";
+import { NewTransactionButton } from "./new-transaction-button";
 
 type AppShellProps = {
   user: User;
+  /** Категории пользователя — для кнопки «Новая транзакция». */
+  categories: Category[];
   children: React.ReactNode;
 };
 
 /**
- * Каркас экранов после входа: боковая панель (логотип, разделы, профиль) и область контента.
+ * Каркас экранов после входа: боковая панель (логотип, «Новая транзакция», разделы, профиль) и область контента.
  * На узком экране панель становится шапкой с разделами в строку.
  */
-export function AppShell({ user, children }: AppShellProps) {
+export function AppShell({ user, categories, children }: AppShellProps) {
   const name = user.name ?? "";
   return (
     <div className="min-h-dvh bg-muted/40 md:grid md:grid-cols-[16rem_1fr]">
@@ -24,11 +28,16 @@ export function AppShell({ user, children }: AppShellProps) {
             <BrandMark className="size-9 rounded-lg [&_svg]:size-5" />
             <span className="text-lg font-extrabold tracking-tight text-accent-foreground">Expense Tracker</span>
           </Link>
-          {/* на узком экране профиль сворачивается до аватара и кнопки выхода */}
+          {/* на узком экране кнопка и профиль сворачиваются до иконок */}
           <div className="flex items-center gap-1 md:hidden">
+            <NewTransactionButton categories={categories} compact />
             <UserAvatar name={name} className="size-8 text-xs" />
             <LogoutButton compact />
           </div>
+        </div>
+
+        <div className="hidden md:block">
+          <NewTransactionButton categories={categories} />
         </div>
 
         <AppNav />
