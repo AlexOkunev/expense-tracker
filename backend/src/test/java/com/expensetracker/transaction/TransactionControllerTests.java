@@ -246,6 +246,64 @@ class TransactionControllerTests extends AbstractIntegrationTest {
     }
 
     @Test
+    void summaryAggregatesOwnTransactionsInPeriod() throws Exception {
+        createAndGetId(aliceToken, "EXPENSE", "100.10", aliceFood, "2026-12-01");
+        createAndGetId(aliceToken, "EXPENSE", "50.25", aliceFood, "2026-12-31");
+        createAndGetId(aliceToken, "INCOME", "1000", aliceSalary, "2026-12-15");
+        createAndGetId(aliceToken, "EXPENSE", "70", aliceSalary, "2026-12-20");
+        // вне периода и чужая — не попадают
+        createAndGetId(aliceToken, "EXPENSE", "999", aliceFood, "2026-11-30");
+        createAndGetId(aliceToken, "INCOME", "999", aliceSalary, "2027-01-01");
+        createAndGetId(bobToken, "EXPENSE", "999", bobCategory, "2026-12-10");
+
+        mvc.perform(withToken(get("/api/transactions/summary")
+                        .param("from", "2026-12-01").param("to", "2026-12-31"), aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.from").value("2026-12-01"))
+                .andExpect(jsonPath("$.to").value("2026-12-31"))
+                .andExpect(jsonPath("$.income").value(1000.0))
+                .andExpect(jsonPath("$.expense").value(220.35))
+                .andExpect(jsonPath("$.balance").value(779.65))
+                .andExpect(jsonPath("$.count").value(4))
+                .andExpect(jsonPath("$.categories", hasSize(3)))
+                // от большей суммы к меньшей
+                .andExpect(jsonPath("$.categories[0].categoryId").value(aliceSalary))
+                .andExpect(jsonPath("$.categories[0].type").value("INCOME"))
+                .andExpect(jsonPath("$.categories[0].total").value(1000.0))
+                .andExpect(jsonPath("$.categories[1].categoryId").value(aliceFood))
+                .andExpect(jsonPath("$.categories[1].type").value("EXPENSE"))
+                .andExpect(jsonPath("$.categories[1].total").value(150.35))
+                .andExpect(jsonPath("$.categories[1].count").value(2))
+                .andExpect(jsonPath("$.categories[2].categoryId").value(aliceSalary))
+                .andExpect(jsonPath("$.categories[2].type").value("EXPENSE"))
+                .andExpect(jsonPath("$.categories[2].total").value(70.0));
+    }
+
+    @Test
+    void summaryOfEmptyPeriodIsZero() throws Exception {
+        mvc.perform(withToken(get("/api/transactions/summary")
+                        .param("from", "2026-12-01").param("to", "2026-12-31"), aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.income").value(0.0))
+                .andExpect(jsonPath("$.expense").value(0.0))
+                .andExpect(jsonPath("$.balance").value(0.0))
+                .andExpect(jsonPath("$.count").value(0))
+                .andExpect(jsonPath("$.categories", hasSize(0)));
+    }
+
+    @Test
+    void summaryWithInvalidParamsReturnsBadRequest() throws Exception {
+        mvc.perform(get("/api/transactions/summary").param("from", "2026-12-01").param("to", "2026-12-31"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(withToken(get("/api/transactions/summary").param("from", "2026-12-01"), aliceToken))
+                .andExpect(status().isBadRequest());
+        mvc.perform(withToken(get("/api/transactions/summary")
+                        .param("from", "2026-12-02").param("to", "2026-12-01"), aliceToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.from", notNullValue()));
+    }
+
+    @Test
     void categoryWithTransactionsCannotBeDeleted() throws Exception {
         String id = createAndGetId(aliceToken, "EXPENSE", "10", aliceFood, "2026-12-01");
 

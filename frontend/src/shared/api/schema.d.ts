@@ -144,6 +144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transactions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Итоги за период
+         * @description Суммы доходов и расходов, баланс и разбивка по категориям. Обе границы включительно
+         */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -237,6 +257,26 @@ export interface components {
             totalElements?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        CategoryTotal: {
+            categoryId?: string;
+            /** @enum {string} */
+            type?: "EXPENSE" | "INCOME";
+            total?: number;
+            /** Format: int64 */
+            count?: number;
+        };
+        TransactionSummary: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            income?: number;
+            expense?: number;
+            balance?: number;
+            /** Format: int64 */
+            count?: number;
+            categories?: components["schemas"]["CategoryTotal"][];
         };
     };
     responses: never;
@@ -545,6 +585,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query: {
+                /** @description Начало периода включительно */
+                from: string;
+                /** @description Конец периода включительно */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransactionSummary"];
                 };
             };
         };

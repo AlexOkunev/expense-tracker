@@ -3,7 +3,7 @@ import "server-only";
 import { api, bearer } from "@/shared/api";
 import type { TransactionFilters, TransactionPage } from "../model/types";
 
-export const TRANSACTIONS_PAGE_SIZE = 20;
+export const TRANSACTIONS_PAGE_SIZE = 10;
 
 /** Страница транзакций пользователя; `null`, если токен недействителен (401). */
 export async function getTransactions(token: string, filters: TransactionFilters): Promise<TransactionPage | null> {

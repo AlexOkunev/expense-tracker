@@ -15,6 +15,14 @@ export type TransactionPage = {
   totalPages: number;
 };
 
+/** Сумма транзакций одного типа в одной категории за период. */
+export type CategoryTotal = Required<components["schemas"]["CategoryTotal"]>;
+
+/** Итоги за период: доходы, расходы, баланс и разбивка по категориям (от большей суммы к меньшей). */
+export type TransactionSummary = Required<Omit<components["schemas"]["TransactionSummary"], "categories">> & {
+  categories: CategoryTotal[];
+};
+
 /** Фильтры списка; отсутствующее поле — фильтр не применяется. */
 export type TransactionFilters = {
   from?: string;
