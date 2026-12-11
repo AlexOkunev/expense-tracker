@@ -86,7 +86,8 @@ class TransactionController {
 
     @GetMapping("/summary")
     @Operation(summary = "Итоги за период",
-            description = "Суммы доходов и расходов, баланс и разбивка по категориям. Обе границы включительно")
+            description = "Суммы доходов и расходов, баланс и разбивка по категориям. Обе границы включительно, "
+                    + "период не длиннее одного года")
     TransactionSummary summary(
             @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "Начало периода включительно")

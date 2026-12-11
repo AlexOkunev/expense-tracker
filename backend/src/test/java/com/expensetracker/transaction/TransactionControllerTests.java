@@ -304,6 +304,17 @@ class TransactionControllerTests extends AbstractIntegrationTest {
     }
 
     @Test
+    void summaryPeriodIsLimitedToOneYear() throws Exception {
+        mvc.perform(withToken(get("/api/transactions/summary")
+                        .param("from", "2026-01-01").param("to", "2026-12-31"), aliceToken))
+                .andExpect(status().isOk());
+        mvc.perform(withToken(get("/api/transactions/summary")
+                        .param("from", "2026-01-01").param("to", "2027-01-01"), aliceToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.to", notNullValue()));
+    }
+
+    @Test
     void categoryWithTransactionsCannotBeDeleted() throws Exception {
         String id = createAndGetId(aliceToken, "EXPENSE", "10", aliceFood, "2026-12-01");
 

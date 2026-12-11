@@ -1,12 +1,19 @@
 import { cn } from "@/shared/lib/utils";
 
+const graphemes = new Intl.Segmenter("ru", { granularity: "grapheme" });
+
+/** Первый символ слова целиком (эмодзи и составные символы не разрезаются по суррогатным парам). */
+function firstGrapheme(word: string): string {
+  return graphemes.segment(word)[Symbol.iterator]().next().value?.segment ?? "";
+}
+
 /** Инициалы из имени: «Анна Петрова» → «АП», «alex» → «A». */
 function initials(name: string): string {
   const letters = name
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase());
+    .map((word) => firstGrapheme(word).toUpperCase());
   return letters.join("") || "?";
 }
 

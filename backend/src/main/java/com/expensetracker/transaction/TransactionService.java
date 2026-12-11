@@ -94,6 +94,10 @@ class TransactionService {
 
     /** Итоги за период одной агрегацией: суммы по паре «тип + категория», остальное считается из них. */
     TransactionSummary summary(GetTransactionSummaryQuery query) {
+        // длинный период — тяжёлая агрегация по всей истории; экранам хватает месяца
+        if (query.from() != null && query.to() != null && query.to().isAfter(query.from().plusYears(1).minusDays(1))) {
+            throw InvalidDateRangeException.longerThanYear(query.from(), query.to());
+        }
         // типизированная агрегация: Spring конвертирует LocalDate в критерии так же, как в обычном find
         TypedAggregation<Transaction> aggregation = Aggregation.newAggregation(Transaction.class,
                 Aggregation.match(userInPeriod(query.userId(), query.from(), query.to())),

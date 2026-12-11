@@ -17,7 +17,20 @@ type NewTransactionButtonProps = {
  */
 export function NewTransactionButton({ categories, compact = false }: NewTransactionButtonProps) {
   if (categories.length === 0) {
-    return compact ? null : (
+    return compact ? (
+      <Button
+        asChild
+        variant="outline"
+        size="icon"
+        className="size-8"
+        aria-label="Новая транзакция: сначала создайте категорию"
+        title="Сначала создайте категорию"
+      >
+        <Link href={routes.categories}>
+          <Plus />
+        </Link>
+      </Button>
+    ) : (
       <Button asChild variant="outline" className="w-full font-bold" title="Сначала создайте категорию">
         <Link href={routes.categories}>
           <Plus />

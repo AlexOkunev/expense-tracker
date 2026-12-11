@@ -9,6 +9,7 @@ import { DeleteCategoryButton } from "@/features/category/delete";
 import { CategoryDialog } from "@/features/category/upsert";
 import { routes } from "@/shared/config";
 import { currentMonth, monthRange } from "@/shared/lib/month";
+import { getUserTimeZone } from "@/shared/lib/time-zone";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 
@@ -17,9 +18,10 @@ export async function CategoriesPage() {
   const token = await getSessionToken();
   if (!token) redirect(routes.login);
 
+  const month = currentMonth(await getUserTimeZone());
   const [categories, summary] = await Promise.all([
     getCategories(token),
-    getTransactionSummary(token, monthRange(currentMonth())),
+    getTransactionSummary(token, monthRange(month)),
   ]);
   if (!categories || !summary) {
     // токен истёк или недействителен

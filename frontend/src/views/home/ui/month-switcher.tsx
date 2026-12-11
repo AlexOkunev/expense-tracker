@@ -1,16 +1,19 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { routes } from "@/shared/config";
-import { currentMonth, formatMonth, type Month, shiftMonth } from "@/shared/lib/month";
+import { formatMonth, type Month, shiftMonth } from "@/shared/lib/month";
 import { Button } from "@/shared/ui/button";
 
-function monthHref(month: Month): string {
-  return month === currentMonth() ? routes.home : `${routes.home}?month=${month}`;
-}
+type MonthSwitcherProps = {
+  month: Month;
+  /** Текущий месяц в часовом поясе пользователя: дальше него листать нельзя. */
+  current: Month;
+};
 
 /** Переключение месяца главного экрана ссылками: состояние живёт в URL (`?month=YYYY-MM`). */
-export function MonthSwitcher({ month }: { month: Month }) {
-  const isCurrent = month === currentMonth();
+export function MonthSwitcher({ month, current }: MonthSwitcherProps) {
+  const monthHref = (target: Month) => (target === current ? routes.home : `${routes.home}?month=${target}`);
+  const isCurrent = month >= current;
   return (
     <div className="flex items-center gap-1 rounded-xl border bg-card p-1 shadow-xs">
       <Button asChild variant="ghost" size="icon" className="size-8">

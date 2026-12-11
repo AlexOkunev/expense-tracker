@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/entities/user";
 import { TransactionDialog } from "@/features/transaction/upsert";
 import { routes } from "@/shared/config";
 import { currentMonth, formatMonth, monthRange, parseMonth } from "@/shared/lib/month";
+import { getUserTimeZone } from "@/shared/lib/time-zone";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { MonthSummary } from "@/widgets/month-summary";
@@ -25,7 +26,8 @@ export async function HomePage({ searchParams }: HomePageProps) {
   if (!token) redirect(routes.login);
 
   const params = await searchParams;
-  const month = parseMonth(params.month);
+  const current = currentMonth(await getUserTimeZone());
+  const month = parseMonth(params.month, current);
   const period = monthRange(month);
   const { page } = parseTransactionFilters(params);
 
@@ -42,7 +44,7 @@ export async function HomePage({ searchParams }: HomePageProps) {
 
   const pageHref = (target: number) => {
     const query = new URLSearchParams();
-    if (month !== currentMonth()) query.set("month", month);
+    if (month !== current) query.set("month", month);
     if (target > 0) query.set("page", String(target));
     const search = query.toString();
     return search ? `${routes.home}?${search}` : routes.home;
@@ -58,7 +60,7 @@ export async function HomePage({ searchParams }: HomePageProps) {
           <p className="text-muted-foreground">Вот как обстоят дела с деньгами.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <MonthSwitcher month={month} />
+          <MonthSwitcher month={month} current={current} />
           {categories.length > 0 && (
             <TransactionDialog
               categories={categories}

@@ -1,22 +1,33 @@
 /** Месяц в формате `YYYY-MM`. */
 export type Month = string;
 
-const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+// год с 1000-го: `Date.UTC` трактует годы 0–99 как 1900–1999
+const MONTH = /^([1-9]\d{3})-(0[1-9]|1[0-2])$/;
 const monthFormat = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
 
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-/** Текущий месяц по часам сервера. */
-export function currentMonth(now = new Date()): Month {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+/**
+ * Текущий месяц в часовом поясе пользователя (IANA, например `Asia/Yekaterinburg`).
+ * Без пояса или с неизвестным поясом — по часам сервера.
+ */
+export function currentMonth(timeZone?: string, now = new Date()): Month {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone }).formatToParts(now);
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value;
+    return `${part("year")}-${part("month")}`;
+  } catch {
+    // RangeError: неизвестный часовой пояс
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  }
 }
 
-/** Месяц из query-параметра; некорректное или пустое значение — текущий месяц. */
-export function parseMonth(value: string | string[] | undefined): Month {
+/** Месяц из query-параметра; некорректное или пустое значение — `fallback` (обычно текущий месяц). */
+export function parseMonth(value: string | string[] | undefined, fallback: Month): Month {
   const single = Array.isArray(value) ? value[0] : value;
-  return single && MONTH.test(single) ? single : currentMonth();
+  return single && MONTH.test(single) ? single : fallback;
 }
 
 /** Первый и последний день месяца, `YYYY-MM-DD` включительно. */

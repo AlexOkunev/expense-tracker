@@ -9,8 +9,8 @@ import { NewTransactionButton } from "./new-transaction-button";
 
 type AppShellProps = {
   user: User;
-  /** Категории пользователя — для кнопки «Новая транзакция». */
-  categories: Category[];
+  /** Категории пользователя — для кнопки «Новая транзакция»; `undefined` — не загрузились, кнопки нет. */
+  categories: Category[] | undefined;
   children: React.ReactNode;
 };
 
@@ -30,15 +30,17 @@ export function AppShell({ user, categories, children }: AppShellProps) {
           </Link>
           {/* на узком экране кнопка и профиль сворачиваются до иконок */}
           <div className="flex items-center gap-1 md:hidden">
-            <NewTransactionButton categories={categories} compact />
+            {categories && <NewTransactionButton categories={categories} compact />}
             <UserAvatar name={name} className="size-8 text-xs" />
             <LogoutButton compact />
           </div>
         </div>
 
-        <div className="hidden md:block">
-          <NewTransactionButton categories={categories} />
-        </div>
+        {categories && (
+          <div className="hidden md:block">
+            <NewTransactionButton categories={categories} />
+          </div>
+        )}
 
         <AppNav />
 

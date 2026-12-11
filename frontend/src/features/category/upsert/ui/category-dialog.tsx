@@ -2,11 +2,19 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Check } from "lucide-react";
+import { RadioGroup } from "radix-ui";
 import { type ReactNode, useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { CATEGORY_COLORS, CATEGORY_ICONS, type Category, CategoryIcon } from "@/entities/category";
+import {
+  CATEGORY_COLOR_LABELS,
+  CATEGORY_COLORS,
+  CATEGORY_ICON_LABELS,
+  CATEGORY_ICONS,
+  type Category,
+  CategoryIcon,
+  type CategoryIconId,
+} from "@/entities/category";
 import { applyFormResult } from "@/shared/lib/form";
-import { cn } from "@/shared/lib/utils";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import {
@@ -105,28 +113,28 @@ export function CategoryDialog({ category, trigger }: CategoryDialogProps) {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel id="category-color-label">Цвет</FieldLabel>
-                  <div role="radiogroup" aria-labelledby="category-color-label" className="flex flex-wrap gap-2">
-                    {CATEGORY_COLORS.map((option) => {
-                      const selected = field.value.toUpperCase() === option;
-                      return (
-                        <button
-                          key={option}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          aria-label={option}
-                          onClick={() => field.onChange(option)}
-                          className={cn(
-                            "flex size-8 items-center justify-center rounded-full text-white ring-offset-2 ring-offset-background transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                            selected && "ring-2 ring-foreground/70",
-                          )}
-                          style={{ backgroundColor: option }}
-                        >
-                          {selected && <Check className="size-4" strokeWidth={3} />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {/* Radix RadioGroup: выбор стрелками и один tab-stop на группу */}
+                  <RadioGroup.Root
+                    aria-labelledby="category-color-label"
+                    value={field.value.toUpperCase()}
+                    onValueChange={field.onChange}
+                    className="flex flex-wrap gap-2"
+                  >
+                    {CATEGORY_COLORS.map((option) => (
+                      <RadioGroup.Item
+                        key={option}
+                        value={option}
+                        aria-label={CATEGORY_COLOR_LABELS[option]}
+                        title={CATEGORY_COLOR_LABELS[option]}
+                        className="flex size-8 items-center justify-center rounded-full text-white ring-offset-2 ring-offset-background transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=checked]:ring-2 data-[state=checked]:ring-foreground/70"
+                        style={{ backgroundColor: option }}
+                      >
+                        <RadioGroup.Indicator>
+                          <Check className="size-4" strokeWidth={3} />
+                        </RadioGroup.Indicator>
+                      </RadioGroup.Item>
+                    ))}
+                  </RadioGroup.Root>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}
@@ -138,33 +146,27 @@ export function CategoryDialog({ category, trigger }: CategoryDialogProps) {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel id="category-icon-label">Иконка</FieldLabel>
-                  <div
-                    role="radiogroup"
+                  <RadioGroup.Root
                     aria-labelledby="category-icon-label"
+                    value={field.value}
+                    onValueChange={field.onChange}
                     className="grid max-h-44 grid-cols-8 gap-1.5 overflow-y-auto rounded-lg border p-2"
                   >
-                    {Object.entries(CATEGORY_ICONS).map(([id, Icon]) => {
-                      const selected = field.value === id;
-                      return (
-                        <button
+                    {(Object.entries(CATEGORY_ICONS) as [CategoryIconId, (typeof CATEGORY_ICONS)[CategoryIconId]][]).map(
+                      ([id, Icon]) => (
+                        <RadioGroup.Item
                           key={id}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          aria-label={id}
-                          title={id}
-                          onClick={() => field.onChange(id)}
-                          className={cn(
-                            "flex aspect-square items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                            selected && "bg-accent",
-                          )}
-                          style={selected ? { color } : undefined}
+                          value={id}
+                          aria-label={CATEGORY_ICON_LABELS[id]}
+                          title={CATEGORY_ICON_LABELS[id]}
+                          className="flex aspect-square items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=checked]:bg-accent"
+                          style={field.value === id ? { color } : undefined}
                         >
                           <Icon className="size-5" />
-                        </button>
-                      );
-                    })}
-                  </div>
+                        </RadioGroup.Item>
+                      ),
+                    )}
+                  </RadioGroup.Root>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}
