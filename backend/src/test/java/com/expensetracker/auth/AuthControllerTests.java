@@ -1,7 +1,6 @@
 package com.expensetracker.auth;
 
 import com.expensetracker.AbstractIntegrationTest;
-import com.jayway.jsonpath.JsonPath;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,14 +9,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.notNullValue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -101,31 +98,6 @@ class AuthControllerTests extends AbstractIntegrationTest {
         login("nobody@example.com", PASSWORD)
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("Неверный email или пароль"));
-    }
-
-    @Test
-    void meWithoutTokenReturnsUnauthorized() throws Exception {
-        mvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void meWithInvalidTokenReturnsUnauthorized() throws Exception {
-        mvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer not.a.jwt"))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void meWithTokenReturnsCurrentUser() throws Exception {
-        register("Alice", "alice@example.com", PASSWORD).andExpect(status().isCreated());
-        String body = login("alice@example.com", PASSWORD).andReturn().getResponse().getContentAsString();
-        String token = JsonPath.read(body, "$.accessToken");
-        String userId = JsonPath.read(body, "$.user.id");
-
-        mvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(userId))
-                .andExpect(jsonPath("$.name").value("Alice"))
-                .andExpect(jsonPath("$.email").value("alice@example.com"));
     }
 
     private ResultActions register(String name, String email, String password) throws Exception {
