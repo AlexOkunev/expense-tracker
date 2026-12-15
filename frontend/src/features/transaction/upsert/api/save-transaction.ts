@@ -45,6 +45,7 @@ export async function saveTransaction(
     return problemToFormResult(result.error);
   }
 
-  revalidatePath(routes.transactions);
+  // транзакцию создают из меню на любом экране, а суммы видны на главной и в категориях
+  revalidatePath(routes.home, "layout");
   return {};
 }

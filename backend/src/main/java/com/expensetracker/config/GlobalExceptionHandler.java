@@ -64,7 +64,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidDateRangeException.class)
     ProblemDetail handleInvalidDateRange(InvalidDateRangeException e) {
         ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Ошибка валидации", e.getMessage());
-        body.setProperty("errors", Map.of("from", "должна быть не позже даты окончания"));
+        body.setProperty("errors", Map.of(e.field(), e.fieldMessage()));
         return body;
     }
 

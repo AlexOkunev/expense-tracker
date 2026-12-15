@@ -1,7 +1,7 @@
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCategories } from "@/entities/category";
+import { getCategories } from "@/entities/category/server";
 import { getSessionToken } from "@/entities/session";
 import { parseTransactionFilters } from "@/entities/transaction";
 import { getTransactions } from "@/entities/transaction/server";
@@ -27,16 +27,9 @@ export async function TransactionsPage({ searchParams }: TransactionsPageProps) 
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 p-4 sm:p-8">
+    <>
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="На главную">
-            <Link href={routes.home}>
-              <ArrowLeft />
-            </Link>
-          </Button>
-          <h1 className="text-2xl font-extrabold tracking-tight text-accent-foreground">Транзакции</h1>
-        </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-accent-foreground sm:text-3xl">Транзакции</h1>
         {categories.length > 0 && (
           <TransactionDialog
             categories={categories}
@@ -54,13 +47,17 @@ export async function TransactionsPage({ searchParams }: TransactionsPageProps) 
         <CardContent>
           {categories.length === 0 ? (
             <p className="py-10 text-center text-muted-foreground">
-              Сначала нужна хотя бы одна категория — создайте её через API (экрана категорий пока нет).
+              Сначала нужна хотя бы одна категория —{" "}
+              <Link href={routes.categories} className="font-semibold text-primary underline-offset-4 hover:underline">
+                создайте её
+              </Link>
+              .
             </p>
           ) : (
             <TransactionList page={page} categories={categories} filters={filters} />
           )}
         </CardContent>
       </Card>
-    </main>
+    </>
   );
 }

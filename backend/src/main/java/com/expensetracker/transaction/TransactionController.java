@@ -6,7 +6,9 @@ import com.expensetracker.transaction.api.CreateTransactionCommand;
 import com.expensetracker.transaction.api.DeleteTransactionCommand;
 import com.expensetracker.transaction.api.FindTransactionsQuery;
 import com.expensetracker.transaction.api.GetTransactionQuery;
+import com.expensetracker.transaction.api.GetTransactionSummaryQuery;
 import com.expensetracker.transaction.api.TransactionPage;
+import com.expensetracker.transaction.api.TransactionSummary;
 import com.expensetracker.transaction.api.TransactionType;
 import com.expensetracker.transaction.api.TransactionView;
 import com.expensetracker.transaction.api.UpdateTransactionCommand;
@@ -80,6 +82,19 @@ class TransactionController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return queryBus.ask(new FindTransactionsQuery(jwt.getSubject(), from, to, categoryId, type, page, size));
+    }
+
+    @GetMapping("/summary")
+    @Operation(summary = "Итоги за период",
+            description = "Суммы доходов и расходов, баланс и разбивка по категориям. Обе границы включительно, "
+                    + "период не длиннее одного года")
+    TransactionSummary summary(
+            @AuthenticationPrincipal Jwt jwt,
+            @Parameter(description = "Начало периода включительно")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Конец периода включительно")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return queryBus.ask(new GetTransactionSummaryQuery(jwt.getSubject(), from, to));
     }
 
     @GetMapping("/{id}")

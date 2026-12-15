@@ -25,6 +25,7 @@ export async function deleteTransaction(id: string): Promise<string | undefined>
     return (isProblemDetail(error) && error.detail) || "Не удалось удалить транзакцию. Попробуйте ещё раз.";
   }
 
-  revalidatePath(routes.transactions);
+  // транзакцию создают из меню на любом экране, а суммы видны на главной и в категориях
+  revalidatePath(routes.home, "layout");
   return undefined;
 }

@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import Link from "next/link";
-import type { Category } from "@/entities/category";
+import { type Category, CategoryIcon } from "@/entities/category";
 import {
   formatAmount,
   formatDate,
@@ -21,21 +21,33 @@ type TransactionListProps = {
   page: TransactionPage;
   categories: Category[];
   filters: Filters;
+  /** Показывать форму фильтров над таблицей (по умолчанию — да). */
+  showFilters?: boolean;
+  /** Ссылка на страницу списка с номером `page`; по умолчанию — /transactions с текущими фильтрами. */
+  pageHref?: (page: number) => string;
+  /** Текст, когда транзакций нет совсем (без фильтров и на первой странице). */
+  emptyText?: string;
 };
 
-/** Список транзакций с фильтрами, редактированием, удалением и постраничной навигацией. */
-export function TransactionList({ page, categories, filters }: TransactionListProps) {
+/** Список транзакций с редактированием, удалением, постраничной навигацией и (необязательно) фильтрами. */
+export function TransactionList({
+  page,
+  categories,
+  filters,
+  showFilters = true,
+  pageHref = (target) => routes.transactions + transactionFiltersQuery({ ...filters, page: target }),
+  emptyText = "Транзакций пока нет — добавьте первую.",
+}: TransactionListProps) {
   const categoryById = new Map(categories.map((category) => [category.id, category]));
-  const hasFilters = Boolean(filters.from || filters.to || filters.categoryId || filters.type);
-  const pageHref = (target: number) => routes.transactions + transactionFiltersQuery({ ...filters, page: target });
+  const hasFilters = showFilters && Boolean(filters.from || filters.to || filters.categoryId || filters.type);
 
   return (
     <div className="flex flex-col gap-4">
-      <TransactionFilters categories={categories} filters={filters} />
+      {showFilters && <TransactionFilters categories={categories} filters={filters} />}
 
       {page.items.length === 0 ? (
         <p className="rounded-lg border border-dashed px-4 py-10 text-center text-muted-foreground">
-          {hasFilters || page.page > 0 ? "Под фильтр ничего не попало." : "Транзакций пока нет — добавьте первую."}
+          {hasFilters || page.page > 0 ? "Под фильтр ничего не попало." : emptyText}
         </p>
       ) : (
         <Table>
@@ -59,12 +71,8 @@ export function TransactionList({ page, categories, filters }: TransactionListPr
                 <TableRow key={transaction.id}>
                   <TableCell className="whitespace-nowrap">{formatDate(transaction.date)}</TableCell>
                   <TableCell>
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        aria-hidden
-                        className="size-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: category?.color ?? "currentColor" }}
-                      />
+                    <span className="inline-flex items-center gap-2.5">
+                      {category && <CategoryIcon icon={category.icon} color={category.color} className="size-7" />}
                       {category?.name ?? "—"}
                     </span>
                   </TableCell>
