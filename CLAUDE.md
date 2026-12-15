@@ -85,6 +85,17 @@ Rules: slices inside one layer don't import each other (compose them in a higher
 - One branch = one feature = one PR. Push the branch early and open a PR (draft while in progress) into `main`; keep it in sync by rebasing on `main` or merging `main` into it.
 - Merge to `main` only via PR after CI is green and review is done; delete the branch after merge.
 
+## Pull requests
+
+- Open with `gh pr create --base main` from the pushed feature branch (`git push -u origin <branch>`); use `--draft` while work is in progress.
+- **Title** follows Conventional Commits exactly like a commit summary (see Commits): `<type>(<scope>): <summary>`, English, imperative, lower case, no trailing period, ≤ 72 chars. Describe the whole branch, not its last commit (`feat: add home dashboard and categories screen`). With squash merge the title becomes the commit on `main`.
+- **Description** is written from `git diff main...HEAD` and `git log main..HEAD`, not from memory, in Russian (like the project docs). Sections:
+  - `## Что сделано`: what changed for the user and in the API, grouped by area (backend / frontend), with new endpoints and screens named explicitly.
+  - `## Как проверить`: commands that were run (`./mvnw test`, `npm run lint`, `npm run typecheck`, `npm run build`) and manual steps in the UI.
+  - `## Заметки`: breaking changes, migrations, regenerated `schema.d.ts`, new env vars/cookies, known limitations. Omit if empty.
+- Keep the PR focused: one feature per PR; unrelated fixes go to their own branch.
+- Update the PR description when new commits change what the branch does.
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org), message in **English** (code comments and UI stay Russian):
