@@ -26,7 +26,7 @@ export function AppShell({ user, categories, children }: AppShellProps) {
         <div className="flex items-center justify-between gap-2">
           <Link href={routes.home} className="flex items-center gap-2.5 rounded-lg">
             <BrandMark className="size-9 rounded-lg [&_svg]:size-5" />
-            <span className="text-lg font-extrabold tracking-tight text-accent-foreground">Expense Tracker</span>
+            <span className="text-lg font-extrabold tracking-tight text-accent-foreground">ТРЕКЕР РАСХОДОВ</span>
           </Link>
           {/* на узком экране кнопка и профиль сворачиваются до иконок */}
           <div className="flex items-center gap-1 md:hidden">
