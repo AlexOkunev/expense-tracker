@@ -5,7 +5,7 @@ import "./globals.css";
 const nunito = Nunito({ subsets: ["latin", "cyrillic"], variable: "--font-nunito" });
 
 export const metadata: Metadata = {
-  title: "Expense Tracker",
+  title: "Трекер расходов",
   description: "Учёт личных расходов",
 };
 
